@@ -1,0 +1,161 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent: var(--accent);
+  --color-sidebar-accent-foreground: var(--accent-foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: #f8f9fc;
+  --foreground: #1a2030;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #5146bd;
+  --primary-foreground: #fff;
+  --secondary: #eef0f5;
+  --secondary-foreground: #2f374a;
+  --muted: #f2f3f8;
+  --muted-foreground: #565f75;
+  --accent: #eeebfc;
+  --accent-foreground: #493aa3;
+  --destructive: #ba293c;
+  --border: #e2e5ee;
+  --input: #d8dce8;
+  --ring: #6354cd;
+  --sidebar: #fff;
+  --sidebar-foreground: #3e485f;
+}
+
+.dark {
+  --background: #12141d;
+  --foreground: #eff0f8;
+  --card: #1a1d29;
+  --primary: #bcb2ff;
+  --primary-foreground: #221a52;
+  --secondary: #252937;
+  --secondary-foreground: #e4e6f1;
+  --muted: #222634;
+  --muted-foreground: #aeb6cc;
+  --accent: #30294c;
+  --accent-foreground: #d6cfff;
+  --destructive: #ff8794;
+  --border: #2d3244;
+  --input: #3a4054;
+  --ring: #a79af5;
+  --sidebar: #171924;
+  --sidebar-foreground: #c1c7dc;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}
+
+@layer base {
+  :where(
+    a,
+    button,
+    summary,
+    input,
+    textarea,
+    select,
+    [tabindex]
+  ):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  :where(button, a, summary) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where(button:enabled, summary) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  kbd {
+    @apply whitespace-nowrap rounded border bg-muted px-1.5 py-0.5 font-sans text-xs font-medium;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+@layer components {
+  .workspace-dialog {
+    @apply fixed inset-0 m-auto max-h-[85dvh] w-[min(30rem,94vw)] overflow-y-auto rounded-xl border bg-card p-5 text-foreground shadow-xl backdrop:bg-black/45;
+  }
+  .tool-input {
+    @apply min-h-10 min-w-0 rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground;
+  }
+  .surface {
+    @apply rounded-lg border bg-card shadow-xs;
+  }
+  .board-tile {
+    @apply relative flex min-w-0 flex-col rounded-lg border bg-card p-5 shadow-xs transition-[border-color,box-shadow] hover:border-ring/50 hover:shadow-sm focus-within:border-ring;
+  }
+  .page-heading {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+  @media (pointer: coarse) {
+    [data-drag-item] > button {
+      min-width: 2.5rem;
+      min-height: 2.5rem;
+    }
+    [data-drag-item] > a {
+      padding-right: 2.75rem;
+    }
+    [data-drag-item][data-lane] > section > header {
+      padding-right: 2.25rem;
+    }
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TYPE "CardPriority" ADD VALUE 'NONE';

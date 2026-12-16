@@ -1,0 +1,10 @@
+.next
+.pnpm-store
+out
+coverage
+src/generated
+next-env.d.ts
+pnpm-lock.yaml
+work
+test-results
+playwright-report

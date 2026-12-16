@@ -1,0 +1,53 @@
+name: FlowBoard CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate && pnpm db:validate
+      - run: pnpm format:check && pnpm lint && pnpm typecheck
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Unit, security, production build, integration and browser tests
+        run: pnpm test
+
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start disposable PostgreSQL
+        run: |
+          docker compose up -d --wait db
+          docker compose exec -T db psql -v ON_ERROR_STOP=1 -U flowboard -d flowboard -c "ALTER DATABASE flowboard SET timezone TO 'Asia/Kolkata'"
+      - name: Build migration and application images
+        run: |
+          docker build --target db-tools -t flowboard-db .
+          docker build -t flowboard-web .
+      - name: Migrate, seed and check container readiness
+        env:
+          DATABASE_URL: postgresql://flowboard:flowboard_dev@db:5432/flowboard
+          AUTH_URL: http://localhost:3000
+        run: |
+          docker run --rm --network flowboard_default -e DATABASE_URL flowboard-db
+          docker run --rm --network flowboard_default -e DATABASE_URL flowboard-db pnpm db:seed
+          docker run --rm --network flowboard_default -e DATABASE_URL flowboard-db node --conditions=react-server tests/deployment.mjs
+          export AUTH_SECRET="$(openssl rand -base64 32)"
+          docker run -d --name flowboard-web --network flowboard_default -p 127.0.0.1:3000:3000 -e AUTH_SECRET -e AUTH_URL -e DATABASE_URL flowboard-web
+          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/health
+          curl --fail http://127.0.0.1:3000/login > /dev/null
+      - name: Clean up CI containers
+        if: always()
+        run: |
+          docker rm -f flowboard-web || true
+          docker compose down --volumes

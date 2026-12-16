@@ -1,0 +1,14 @@
+/node_modules/
+/.pnpm-store/
+/.next/
+/out/
+/coverage/
+/src/generated/
+*.tsbuildinfo
+/next-env.d.ts
+.env*
+!.env.example
+.DS_Store
+/work/
+/test-results/
+/playwright-report/

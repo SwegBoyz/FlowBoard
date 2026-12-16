@@ -1,0 +1,6 @@
+storeDir: .pnpm-store
+allowBuilds:
+  "@prisma/engines": true
+  prisma: true
+overrides:
+  "effect@<=3.22.0": "3.22.1"

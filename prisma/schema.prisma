@@ -1,0 +1,343 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BoardRole {
+  OWNER
+  MEMBER
+  VIEWER
+}
+
+enum CardPriority {
+  NONE
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+}
+
+enum ActivityAction {
+  CREATED
+  UPDATED
+  MOVED
+  ARCHIVED
+  RESTORED
+  DELETED
+}
+
+enum ActivityEntityType {
+  BOARD
+  LIST
+  CARD
+  COMMENT
+  CHECKLIST_ITEM
+  LABEL
+  MEMBERSHIP
+  INVITATION
+}
+
+model User {
+  passwordHash   String?
+  sessionVersion Int       @default(0)
+  id             String    @id @default(cuid())
+  name           String?
+  email          String?   @unique
+  emailVerified  DateTime? @db.Timestamptz(3)
+  image          String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+
+  accounts        Account[]
+  sessions        Session[]
+  memberships     BoardMember[]
+  createdCards    Card[]
+  comments        Comment[]
+  activity        ActivityLog[]
+  sentInvitations Invitation[]
+}
+
+// The following three tables match the Auth.js Prisma adapter contract.
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime @db.Timestamptz(3)
+
+  @@id([identifier, token])
+}
+
+model Board {
+  id          String    @id @default(cuid())
+  title       String    @db.VarChar(160)
+  description String?
+  background  String?   @db.VarChar(255)
+  archivedAt  DateTime? @db.Timestamptz(3)
+  version     Int       @default(0)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  members      BoardMember[]
+  lists        List[]
+  labels       Label[]
+  activity     ActivityLog[]
+  invitations  Invitation[]
+  summaries    AISummary[]
+  summaryLease SummaryLease?
+}
+
+model BoardMember {
+  boardId  String
+  userId   String
+  role     BoardRole
+  joinedAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  board       Board            @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignments CardAssignment[]
+  preference  BoardPreference?
+
+  @@id([boardId, userId])
+  @@index([userId, boardId])
+}
+
+model List {
+  id             String    @id @default(cuid())
+  boardId        String
+  title          String    @db.VarChar(120)
+  position       BigInt
+  tracksProgress Boolean   @default(false)
+  completesCards Boolean   @default(false)
+  isCollapsed    Boolean   @default(false)
+  archivedAt     DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+
+  board Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards Card[]
+
+  @@unique([boardId, id])
+  @@unique([boardId, position])
+  @@index([boardId, archivedAt, position])
+}
+
+model Card {
+  id          String       @id @default(cuid())
+  boardId     String
+  listId      String
+  title       String       @db.VarChar(200)
+  description String?
+  position    BigInt
+  priority    CardPriority @default(MEDIUM)
+  startsAt    DateTime?    @db.Timestamptz(3)
+  dueAt       DateTime?    @db.Timestamptz(3)
+  completedAt DateTime?    @db.Timestamptz(3)
+  archivedAt  DateTime?    @db.Timestamptz(3)
+  createdById String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+
+  list           List             @relation(fields: [boardId, listId], references: [boardId, id], onDelete: Cascade)
+  createdBy      User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  assignments    CardAssignment[]
+  labels         CardLabel[]
+  checklistItems ChecklistItem[]
+  comments       Comment[]
+
+  @@unique([boardId, id])
+  @@unique([boardId, listId, position])
+  @@index([boardId, listId, archivedAt, position])
+  @@index([boardId, archivedAt, dueAt])
+  @@index([createdById])
+}
+
+model CardAssignment {
+  boardId    String
+  cardId     String
+  userId     String
+  assignedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  card   Card        @relation(fields: [boardId, cardId], references: [boardId, id], onDelete: Cascade)
+  member BoardMember @relation(fields: [boardId, userId], references: [boardId, userId], onDelete: Cascade)
+
+  @@id([boardId, cardId, userId])
+  @@index([boardId, userId])
+}
+
+model Label {
+  id        String   @id @default(cuid())
+  boardId   String
+  name      String   @db.VarChar(60)
+  color     String   @db.VarChar(7)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  board Board       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards CardLabel[]
+
+  @@unique([boardId, id])
+  @@unique([boardId, name])
+}
+
+model CardLabel {
+  boardId String
+  cardId  String
+  labelId String
+
+  card  Card  @relation(fields: [boardId, cardId], references: [boardId, id], onDelete: Cascade)
+  label Label @relation(fields: [boardId, labelId], references: [boardId, id], onDelete: Cascade)
+
+  @@id([boardId, cardId, labelId])
+  @@index([boardId, labelId])
+}
+
+model ChecklistItem {
+  id          String    @id @default(cuid())
+  cardId      String
+  title       String    @db.VarChar(200)
+  position    BigInt
+  completedAt DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, position])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  cardId    String
+  authorId  String?
+  body      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  card   Card  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([cardId, createdAt, id])
+  @@index([authorId])
+}
+
+model ActivityLog {
+  id         String             @id @default(cuid())
+  boardId    String
+  actorId    String?
+  action     ActivityAction
+  entityType ActivityEntityType
+  // A historical target ID stays readable after the target is deleted.
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime           @default(now()) @db.Timestamptz(3)
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([boardId, createdAt, id])
+  @@index([boardId, entityType, entityId, createdAt])
+  @@index([actorId])
+}
+
+model Invitation {
+  id          String           @id @default(cuid())
+  boardId     String
+  invitedById String?
+  email       String
+  role        BoardRole
+  status      InvitationStatus @default(PENDING)
+  tokenHash   String           @unique @db.VarChar(64)
+  expiresAt   DateTime         @db.Timestamptz(3)
+  acceptedAt  DateTime?        @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+
+  board     Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  invitedBy User? @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([boardId, status, expiresAt])
+  @@index([email, status])
+  @@index([invitedById])
+}
+
+model SummaryLease {
+  boardId   String   @id
+  token     String
+  expiresAt DateTime @db.Timestamptz(3)
+  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+}
+
+model AISummary {
+  dataHash     String?  @db.VarChar(64)
+  id           String   @id @default(cuid())
+  boardId      String
+  boardVersion Int
+  content      String
+  model        String
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, dataHash])
+  @@index([boardId, createdAt, id])
+  @@index([boardId, boardVersion, createdAt])
+}
+
+model BoardPreference {
+  boardId      String
+  userId       String
+  isStarred    Boolean   @default(false)
+  lastViewedAt DateTime? @db.Timestamptz(3)
+
+  member BoardMember @relation(fields: [boardId, userId], references: [boardId, userId], onDelete: Cascade)
+
+  @@id([boardId, userId])
+}
+
+model AuthAttempt {
+  key       String   @id
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
