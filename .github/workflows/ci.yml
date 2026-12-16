@@ -18,6 +18,8 @@ jobs:
       - run: pnpm db:generate && pnpm db:validate
       - run: pnpm format:check && pnpm lint && pnpm typecheck
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Allow Chromium user namespaces on the hosted runner
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Unit, security, production build, integration and browser tests
         run: pnpm test
 
@@ -44,8 +46,11 @@ jobs:
           docker run --rm --network flowboard_default -e DATABASE_URL flowboard-db node --conditions=react-server tests/deployment.mjs
           export AUTH_SECRET="$(openssl rand -base64 32)"
           docker run -d --name flowboard-web --network flowboard_default -p 127.0.0.1:3000:3000 -e AUTH_SECRET -e AUTH_URL -e DATABASE_URL flowboard-web
-          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/health
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 http://127.0.0.1:3000/api/health
           curl --fail http://127.0.0.1:3000/login > /dev/null
+      - name: Show application logs on failure
+        if: failure()
+        run: docker logs flowboard-web
       - name: Clean up CI containers
         if: always()
         run: |
