@@ -8,6 +8,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 const mode = process.argv[2] ?? "all",
   integrationSuites = [
+    "health",
     "movement",
     "activity",
     "analytics",

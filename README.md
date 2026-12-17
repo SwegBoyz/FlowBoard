@@ -150,15 +150,15 @@ If Chrome is already installed, `FLOWBOARD_BROWSER_CHANNEL=chrome pnpm test` sel
 
 FlowBoard primarily uses session-authenticated pages and Server Actions. Board, list and card edits, movement, and summary generation use Server Actions. The following HTTP endpoints serve the browser and operational probes.
 
-| Method and path                      | Purpose and access                                                                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `GET /api/health`                    | Public readiness probe. Returns 200 when the migrated Board table can be queried and 503 when unavailable     |
-| `GET/POST /api/auth/[...nextauth]`   | Auth.js session and authentication handlers                                                                   |
-| `GET /api/search?q=term`             | Signed-in card search across accessible boards. Accepts 1–120 trimmed characters and returns up to 25 results |
-| `GET /api/boards/{boardId}/revision` | Board members read the current version for change detection                                                   |
-| `GET /api/boards/{boardId}/members`  | Board members read the roster. Owners can also see pending invitations                                        |
-| `POST /api/boards/{boardId}/members` | Role-checked JSON commands with an `op` of `invite`, `revoke`, `role`, `remove`, `leave`, or `transfer`       |
-| `POST /api/invitations/accept`       | Signed-in recipient submits the invitation token and joins the board if the email and token checks pass       |
+| Method and path                      | Purpose and access                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health`                    | Public readiness probe. Returns 200 when the migrated Board table can be queried through Prisma and 503 when unavailable |
+| `GET/POST /api/auth/[...nextauth]`   | Auth.js session and authentication handlers                                                                              |
+| `GET /api/search?q=term`             | Signed-in card search across accessible boards. Accepts 1–120 trimmed characters and returns up to 25 results            |
+| `GET /api/boards/{boardId}/revision` | Board members read the current version for change detection                                                              |
+| `GET /api/boards/{boardId}/members`  | Board members read the roster. Owners can also see pending invitations                                                   |
+| `POST /api/boards/{boardId}/members` | Role-checked JSON commands with an `op` of `invite`, `revoke`, `role`, `remove`, `leave`, or `transfer`                  |
+| `POST /api/invitations/accept`       | Signed-in recipient submits the invitation token and joins the board if the email and token checks pass                  |
 
 Protected JSON routes require the session cookie. Membership POSTs require JSON and a matching `Origin`. Their responses distinguish missing authentication (401), denied access (403), invalid input (400), and membership conflicts (409). [Route handlers](src/app/api)
 
