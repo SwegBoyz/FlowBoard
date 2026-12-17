@@ -81,3 +81,27 @@ test("production bootstrap rejects weak signing secrets and public plaintext ori
   assert.equal(plaintext.status, 1);
   assert.match(plaintext.stderr, /HTTPS origin/);
 });
+
+test("registration diagnostics expose only the stage and bounded error codes", async () => {
+  const { registrationDiagnostic } =
+    await import("../src/server/services/auth-diagnostics.ts");
+  const result = registrationDiagnostic("rate-limit", {
+    code: "P2010",
+    message: "password=private-secret",
+    meta: {
+      code: "42P01",
+      message: "private@email.test",
+      driverAdapterError: { cause: { originalCode: "42P01" } },
+    },
+    cause: { code: "private-secret" },
+  });
+  assert.deepEqual(result, {
+    event: "registration.failed",
+    step: "rate-limit",
+    codes: ["P2010", "42P01"],
+  });
+  assert.deepEqual(
+    registrationDiagnostic("password-hash", new Error("private-secret")).codes,
+    [],
+  );
+});

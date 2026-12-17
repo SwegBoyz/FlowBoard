@@ -1,4 +1,5 @@
 "use server";
+import { registrationDiagnostic } from "@/server/services/auth-diagnostics";
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { auth, signIn, signOut } from "@/auth";
@@ -31,14 +32,19 @@ export async function register(_: string, form: FormData) {
   if (!data.success)
     return "Enter a name, a valid email, and a password of 12 to 128 characters.";
   const { name, email, password } = data.data;
+  let step: "rate-limit" | "password-hash" | "create-user" = "rate-limit";
   try {
     if (!(await allowAttempt("register", email, 5)))
       return "Try again in 15 minutes.";
+    step = "password-hash";
+    const passwordHash = await hashPassword(password);
+    step = "create-user";
     await getDatabase().user.createMany({
-      data: [{ name, email, passwordHash: await hashPassword(password) }],
+      data: [{ name, email, passwordHash }],
       skipDuplicates: true,
     });
-  } catch {
+  } catch (error) {
+    console.error("[auth]", registrationDiagnostic(step, error));
     return "Registration is temporarily unavailable.";
   }
   redirect("/login?registered=1");
