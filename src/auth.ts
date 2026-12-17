@@ -1,3 +1,4 @@
+import { sessionDiagnostic } from "@/server/services/auth-diagnostics";
 import { createHash, randomBytes } from "node:crypto";
 import { validateProductionAuth } from "@/server/validation/production-auth.mjs";
 import NextAuth, { AuthError, type NextAuthConfig } from "next-auth";
@@ -22,6 +23,7 @@ const config = {
       console.error(
         "[auth]",
         error instanceof AuthError ? error.type : "AuthenticationError",
+        sessionDiagnostic(error),
       );
     },
   },

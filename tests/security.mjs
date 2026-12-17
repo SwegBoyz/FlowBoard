@@ -105,3 +105,39 @@ test("registration diagnostics expose only the stage and bounded error codes", a
     [],
   );
 });
+
+test("session diagnostics safely distinguish database and cookie failures", async () => {
+  const { sessionDiagnostic } =
+    await import("../src/server/services/auth-diagnostics.ts");
+  const diagnostic = sessionDiagnostic({
+    cause: {
+      err: {
+        name: "PrismaClientKnownRequestError",
+        code: "P2024",
+        message: "database=password; user=private@example.test",
+        meta: {
+          driverAdapterError: {
+            cause: { code: "53300", message: "private session token" },
+          },
+        },
+      },
+    },
+  });
+  assert.deepEqual(diagnostic, {
+    event: "session.failed",
+    codes: ["P2024", "53300"],
+    causes: ["PrismaClientKnownRequestError"],
+  });
+  assert.deepEqual(
+    sessionDiagnostic({
+      cause: { err: new Error("no matching decryption secret") },
+    }).causes,
+    ["NoMatchingDecryptionSecret"],
+  );
+  assert.deepEqual(
+    sessionDiagnostic({
+      cause: { err: { name: "private@example.test", message: "secret" } },
+    }),
+    { event: "session.failed", codes: [], causes: [] },
+  );
+});
