@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -188,11 +189,21 @@ export function SummaryPanel({
           </div>
         </article>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          {!facts.total
-            ? "No active tasks to summarize."
-            : "No AI summary has been generated yet."}
-        </p>
+        <div className="flex flex-col items-center gap-4 rounded-xl border bg-card p-5 sm:flex-row">
+          <Image
+            src="/illustrations/summary.webp"
+            alt=""
+            width={960}
+            height={640}
+            sizes="(max-width: 640px) 200px, 160px"
+            className="h-auto w-40 shrink-0 rounded-lg dark:brightness-90"
+          />
+          <p className="text-sm text-muted-foreground">
+            {!facts.total
+              ? "No active tasks to summarize."
+              : "No AI summary has been generated yet."}
+          </p>
+        </div>
       )}
       <section className={panel}>
         <h2 className="text-lg font-semibold">Standard project overview</h2>

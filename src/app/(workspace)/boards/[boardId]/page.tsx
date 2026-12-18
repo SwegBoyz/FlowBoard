@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { BoardSync } from "@/features/activity/board-sync";
 import { can } from "@/features/membership/permissions";
 import { CardPanel } from "@/features/cards/card-ui";
@@ -32,6 +33,18 @@ export default async function BoardPage({
     <div className="p-5 sm:p-9">
       <BoardSync boardId={boardId} version={board.version} />
       <Visit id={id} />
+      <div
+        aria-hidden="true"
+        className="relative mb-5 h-16 overflow-hidden rounded-lg border sm:h-20"
+      >
+        <Image
+          src="/illustrations/board-cover.webp"
+          alt=""
+          fill
+          sizes="(max-width: 768px) 100vw, 1200px"
+          className="object-cover dark:brightness-75"
+        />
+      </div>
       <Link className="text-sm text-muted-foreground hover:underline" href="/">
         ← Project boards
       </Link>

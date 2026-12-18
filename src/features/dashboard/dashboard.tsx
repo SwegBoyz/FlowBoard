@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { can } from "@/features/membership/permissions";
 import Link from "next/link";
 import { Columns3, Search } from "lucide-react";
@@ -101,7 +102,17 @@ export function Dashboard({
           ))}
         </div>
       ) : (
-        <div className="grid min-h-56 place-content-center rounded-xl border border-dashed bg-card px-5 text-center">
+        <div className="grid min-h-56 place-content-center rounded-xl border border-dashed bg-card px-5 py-8 text-center">
+          {!query && filter === "All boards" && (
+            <Image
+              src="/illustrations/empty-board.webp"
+              alt=""
+              width={480}
+              height={480}
+              sizes="160px"
+              className="mx-auto mb-5 size-40 rounded-xl object-cover dark:brightness-90"
+            />
+          )}
           <h2 className="font-semibold">
             {query
               ? "No matching boards"

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CalendarDays, CheckCheck, Clock3, Layers3 } from "lucide-react";
@@ -74,6 +75,21 @@ export default async function AnalyticsPage({
           today are overdue.
         </p>
       </header>
+      {totals.total === 0 && (
+        <div className="flex items-center gap-5 rounded-xl border bg-card p-4">
+          <Image
+            src="/illustrations/analytics.webp"
+            alt=""
+            width={480}
+            height={480}
+            sizes="96px"
+            className="size-24 shrink-0 rounded-lg object-cover dark:brightness-90"
+          />
+          <p className="text-sm text-muted-foreground">
+            Add a task to this board to start tracking progress.
+          </p>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { label: "Total tasks", value: totals.total, Icon: Layers3 },
